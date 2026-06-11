@@ -1,0 +1,742 @@
+import { useState, useEffect, useRef } from "react";
+import {
+  Sparkles, ArrowRight, Paperclip, Mic, Wand2, Play,
+  ShieldCheck, Zap, Lock, Image, Code2, Users, Wrench,
+  Server, Database, Palette, Shield, TestTube2, Rocket,
+  Type, BarChart2, RefreshCw, Check, Twitter, Github,
+  Youtube, Menu, X, ChevronRight
+} from "lucide-react";
+
+// ── Inline SVG logo ─────────────────────────────
+const Logo = ({ size = 28 }) => (
+  <svg width={size} height={size} viewBox="0 0 100 100" fill="none">
+    <defs>
+      <linearGradient id="lg1" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#7C3AED" />
+        <stop offset="100%" stopColor="#06B6D4" />
+      </linearGradient>
+    </defs>
+    <polygon points="50,8 90,28 90,72 50,92 10,72 10,28" fill="none" stroke="url(#lg1)" strokeWidth="4" />
+    <path d="M50 28L50 72M36 44L50 28L64 44" stroke="url(#lg1)" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+// ── Gradient text ────────────────────────────────
+const Grad = ({ children }) => (
+  <span style={{
+    background: "linear-gradient(135deg,#9B59F9 0%,#06B6D4 60%,#60A5FA 100%)",
+    WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text"
+  }}>{children}</span>
+);
+
+// ── Glass card ───────────────────────────────────
+const Glass = ({ children, className = "", style = {}, onClick }) => (
+  <div onClick={onClick} className={className} style={{
+    background: "rgba(255,255,255,0.04)",
+    backdropFilter: "blur(20px)",
+    border: "1px solid rgba(255,255,255,0.08)",
+    ...style
+  }}>{children}</div>
+);
+
+// ── Primary button ───────────────────────────────
+const BtnPrimary = ({ children, onClick, style = {}, full = false }) => (
+  <button onClick={onClick} style={{
+    display: "inline-flex", alignItems: "center", gap: 8,
+    padding: "12px 24px",
+    background: "linear-gradient(135deg,#7C3AED,#06B6D4)",
+    borderRadius: 12, border: "none", cursor: "pointer",
+    fontWeight: 700, fontSize: 14, color: "#fff",
+    transition: "transform .2s, box-shadow .2s",
+    width: full ? "100%" : undefined,
+    justifyContent: full ? "center" : undefined,
+    ...style
+  }}
+    onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.boxShadow = "0 12px 40px -8px rgba(124,58,237,.6)"; }}
+    onMouseLeave={e => { e.currentTarget.style.transform = ""; e.currentTarget.style.boxShadow = ""; }}
+  >{children}</button>
+);
+
+const BtnGhost = ({ children, onClick, full = false }) => (
+  <button onClick={onClick} style={{
+    display: "inline-flex", alignItems: "center", gap: 8,
+    padding: "12px 24px",
+    background: "transparent",
+    border: "1px solid rgba(255,255,255,0.14)",
+    borderRadius: 12, cursor: "pointer",
+    fontWeight: 600, fontSize: 14, color: "#C8C9D8",
+    transition: "background .2s, border-color .2s",
+    width: full ? "100%" : undefined,
+    justifyContent: full ? "center" : undefined,
+  }}
+    onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,.06)"; e.currentTarget.style.borderColor = "rgba(255,255,255,.22)"; }}
+    onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.borderColor = "rgba(255,255,255,.14)"; }}
+  >{children}</button>
+);
+
+// ── Agents data ──────────────────────────────────
+const AGENTS = [
+  { Icon: Database,   color: "#7C3AED", bg: "rgba(124,58,237,.15)",  label: "Database Architect", desc: "PostgreSQL schema" },
+  { Icon: Palette,    color: "#06B6D4", bg: "rgba(6,182,212,.15)",   label: "UI/UX Designer",     desc: "Figma-quality layouts" },
+  { Icon: Server,     color: "#3B82F6", bg: "rgba(59,130,246,.15)",  label: "Backend Engineer",   desc: "tRPC + Drizzle" },
+  { Icon: Shield,     color: "#10B981", bg: "rgba(16,185,129,.15)",  label: "Security Auditor",   desc: "RLS auto-gen" },
+  { Icon: TestTube2,  color: "#F59E0B", bg: "rgba(245,158,11,.15)",  label: "QA Tester",          desc: "Playwright E2E" },
+  { Icon: Rocket,     color: "#EC4899", bg: "rgba(236,72,153,.15)",  label: "Deploy Agent",       desc: "Vercel edge 10s" },
+  { Icon: Type,       color: "#818CF8", bg: "rgba(129,140,248,.15)", label: "Content Writer",     desc: "SEO copy" },
+  { Icon: Zap,        color: "#FBBF24", bg: "rgba(251,191,36,.15)",  label: "Performance Opt",    desc: "95+ Lighthouse" },
+  { Icon: RefreshCw,  color: "#14B8A6", bg: "rgba(20,184,166,.15)",  label: "Self-heal Agent",    desc: "Auto bug-fix" },
+  { Icon: BarChart2,  color: "#F97316", bg: "rgba(249,115,22,.15)",  label: "Analytics Agent",    desc: "Mixpanel setup" },
+];
+
+const FEATURES = [
+  { Icon: Image,      color: "#7C3AED", bg: "rgba(124,58,237,.15)", title: "Screenshot to App",    desc: "Upload any UI screenshot. Agents reverse-engineer it into production React code in seconds.", wide: true },
+  { Icon: Mic,        color: "#3B82F6", bg: "rgba(59,130,246,.15)", title: "Voice to App",         desc: "Speak your idea aloud. The pipeline transcribes, interprets intent, and starts building." },
+  { Icon: Wrench,     color: "#10B981", bg: "rgba(16,185,129,.15)", title: "Self-healing code",    desc: "Runtime errors trigger the QA agent. Bugs diagnosed and patched before you see them." },
+  { Icon: Users,      color: "#EC4899", bg: "rgba(236,72,153,.15)", title: "Realtime multiplayer", desc: "Co-edit like Figma. Live cursors, comments, and zero-conflict merges for any team." },
+  { Icon: Zap,        color: "#F59E0B", bg: "rgba(245,158,11,.15)", title: "Edge deploy in 10s",  desc: "Ships to Vercel edge with CDN, custom domain, and SSL — automatically." },
+  { Icon: ShieldCheck,color: "#06B6D4", bg: "rgba(6,182,212,.15)",  title: "SOC2 compliant",       desc: "RLS security policies, audit logs, and GDPR tooling generated with every build." },
+];
+
+const STEPS = [
+  { n: "01", color: "#7C3AED", bg: "rgba(124,58,237,.15)", title: "Describe",  desc: "Type, paste a screenshot, or speak your idea." },
+  { n: "02", color: "#06B6D4", bg: "rgba(6,182,212,.15)",  title: "Plan",      desc: "Agents decompose requirements and assign work in parallel." },
+  { n: "03", color: "#3B82F6", bg: "rgba(59,130,246,.15)", title: "Build",     desc: "Schema, UI, API, tests — all written simultaneously." },
+  { n: "04", color: "#10B981", bg: "rgba(16,185,129,.15)", title: "Deploy",    desc: "Live URL with custom domain, edge CDN, and CI/CD ready." },
+];
+
+const TESTIMONIALS = [
+  { initial: "S", color: "rgba(124,58,237,.35)", name: "Sam Chen",      role: "Founder, Velocity Labs", quote: "We went from an idea to a deployed beta in one afternoon. Our old process would have taken two weeks." },
+  { initial: "P", color: "rgba(6,182,212,.35)",  name: "Priya Kumar",   role: "@priyatech · 12.3k followers", quote: "The self-healing feature saved our team 40 hours of debugging last month. Caught a race condition before we saw it." },
+  { initial: "M", color: "rgba(59,130,246,.35)", name: "Marcus Adeyemi",role: "CTO, Stackwise", quote: "Finally an AI builder that ships TypeScript strict mode and 95+ Lighthouse by default. We don't touch the output." },
+];
+
+const QUICK_DEMO = {
+  "Task board": "Build a Trello-style task board with drag-and-drop columns, user auth, real-time updates via WebSockets, and email notifications for assignments.",
+  "E-commerce": "Build a full e-commerce store with product catalog, cart, Stripe Checkout, order history, and an admin panel for inventory management.",
+  "Booking app": "Build a service booking app with a calendar UI, Stripe payments, email confirmations, and a provider dashboard to manage availability.",
+};
+
+const GEN_MSGS = [
+  "Understanding your vision…",
+  "Architecting database schema…",
+  "Crafting UI/UX layouts…",
+  "Writing production TypeScript…",
+  "Running E2E tests…",
+  "Deploying to edge network…",
+];
+
+const LOGO_TICKER = ["Y Combinator","Stripe","Supabase","Vercel","Replit","Linear","Notion","Figma"];
+
+// ═══════════════════════════════════════════════
+export default function App() {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [yearly, setYearly] = useState(false);
+  const [demoTab, setDemoTab] = useState("prompt");
+  const [promptVal, setPromptVal] = useState("");
+  const [demoInput, setDemoInput] = useState("");
+  const [outputText, setOutputText] = useState("");
+  const [codeText, setCodeText] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [genActive, setGenActive] = useState(false);
+  const [genStep, setGenStep] = useState(0);
+  const [genPct, setGenPct] = useState(0);
+  const [email, setEmail] = useState("");
+  const [claimed, setClaimed] = useState(false);
+  const outputRef = useRef(null);
+
+  // auto-scroll output
+  useEffect(() => {
+    if (outputRef.current) outputRef.current.scrollTop = outputRef.current.scrollHeight;
+  }, [outputText, codeText]);
+
+  // ── Hero generate ──────────────────────────
+  function startGen() {
+    if (!promptVal.trim()) return;
+    setGenActive(true);
+    setGenPct(0);
+    setGenStep(0);
+    let p = 0; let s = 0;
+    const iv = setInterval(() => {
+      p = Math.min(p + 17, 100);
+      setGenPct(p);
+      setGenStep(s);
+      s++;
+      if (p >= 100) {
+        clearInterval(iv);
+        setTimeout(() => setGenActive(false), 700);
+      }
+    }, 1300);
+  }
+
+  // ── AI Demo ────────────────────────────────
+  async function runAgents() {
+    if (!demoInput.trim()) return;
+    setAiLoading(true);
+    setOutputText("");
+    setCodeText("");
+    setDemoTab("output");
+
+    const sys = `You are Apk-Ai, an expert AI software architect. When given a user's app description, respond in this EXACT plain-text format (no markdown, no asterisks):
+
+AGENTS ACTIVATED: [list agents]
+
+ARCHITECTURE:
+[2-3 sentences on the technical architecture]
+
+DATABASE SCHEMA:
+[2-3 key tables and their purpose]
+
+TECH STACK:
+- [item]
+- [item]
+- [item]
+
+BUILD STEPS:
+1. [step]
+2. [step]
+3. [step]
+4. [step]
+5. [step]
+
+DEPLOY TARGET: Vercel Edge Network
+ESTIMATED TIME: [N] seconds
+STATUS: Ready to deploy`;
+
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 900,
+          system: sys,
+          messages: [{ role: "user", content: demoInput }],
+        }),
+      });
+      const data = await res.json();
+      const full = data.content?.map(b => b.text || "").join("") || "No response.";
+      setAiLoading(false);
+      // stream chars
+      let i = 0;
+      const iv = setInterval(() => {
+        setOutputText(full.slice(0, i));
+        i += 5;
+        if (i >= full.length) { setOutputText(full); clearInterval(iv); fillCode(); }
+      }, 20);
+    } catch (e) {
+      setAiLoading(false);
+      setOutputText("Agent error: " + e.message);
+    }
+  }
+
+  function fillCode() {
+    const snippet = `// Generated by Apk-Ai in 87s
+// Stack: Next.js 15 · TypeScript · Tailwind · tRPC · Prisma · Stripe
+
+import { createTRPCRouter, protectedProcedure, publicProcedure } from '~/server/api/trpc'
+import { z } from 'zod'
+
+export const appRouter = createTRPCRouter({
+  getItems: publicProcedure
+    .input(z.object({ userId: z.string() }))
+    .query(async ({ ctx, input }) => {
+      return ctx.db.item.findMany({
+        where: { userId: input.userId },
+        orderBy: { createdAt: 'desc' },
+      })
+    }),
+
+  createItem: protectedProcedure
+    .input(z.object({ title: z.string().min(1) }))
+    .mutation(async ({ ctx, input }) => {
+      return ctx.db.item.create({
+        data: { title: input.title, userId: ctx.session.user.id },
+      })
+    }),
+})
+
+export type AppRouter = typeof appRouter`;
+
+    let i = 0;
+    const iv = setInterval(() => {
+      setCodeText(snippet.slice(0, i));
+      i += 4;
+      if (i >= snippet.length) { setCodeText(snippet); clearInterval(iv); }
+    }, 14);
+  }
+
+  // ── Enhance ────────────────────────────────
+  function enhance() {
+    if (!promptVal.trim()) return;
+    setPromptVal(v => v + "\n\nStack: TypeScript strict, Tailwind, Prisma, tRPC, NextAuth.js, Stripe. Include error boundaries, skeleton loaders, SEO meta, 95+ Lighthouse.");
+  }
+
+  const S = { // shared styles
+    page: { background: "#0B0C10", color: "#E8E9F0", fontFamily: "system-ui,-apple-system,sans-serif", minHeight: "100vh", overflowX: "hidden" },
+    section: { padding: "80px 0" },
+    maxW: { maxWidth: 1200, margin: "0 auto", padding: "0 24px" },
+    h2: { fontWeight: 800, fontSize: "clamp(32px,5vw,52px)", lineHeight: 1.1, letterSpacing: "-0.02em", marginBottom: 12 },
+    label: { fontSize: 11, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 12 },
+    dim: { color: "#71738A" },
+    muted: { color: "#4A4C5E" },
+    border: { borderTop: "1px solid #1E2028" },
+    card: { borderRadius: 16, padding: 24 },
+  };
+
+  return (
+    <div style={S.page}>
+
+      {/* ── Generation Overlay ── */}
+      {genActive && (
+        <div style={{ position:"fixed",inset:0,zIndex:200,background:"rgba(11,12,16,.95)",backdropFilter:"blur(20px)",display:"flex",alignItems:"center",justifyContent:"center" }}>
+          <div style={{ textAlign:"center", maxWidth:360, padding:"0 24px" }}>
+            {/* Ring */}
+            <div style={{ position:"relative",width:80,height:80,margin:"0 auto 24px" }}>
+              <svg width="80" height="80" viewBox="0 0 80 80" style={{ transform:"rotate(-90deg)" }}>
+                <circle cx="40" cy="40" r="32" fill="none" stroke="#1E2028" strokeWidth="3" />
+                <circle cx="40" cy="40" r="32" fill="none"
+                  stroke="url(#ringGrad)" strokeWidth="3"
+                  strokeDasharray="201"
+                  strokeDashoffset={201 * (1 - genPct / 100)}
+                  strokeLinecap="round"
+                  style={{ transition:"stroke-dashoffset .4s" }}
+                />
+                <defs>
+                  <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#7C3AED" /><stop offset="100%" stopColor="#06B6D4" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div style={{ position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",fontWeight:700,fontSize:16 }}>{genPct}%</div>
+            </div>
+            <div style={{ fontWeight:700,fontSize:18,marginBottom:8 }}>{GEN_MSGS[Math.min(genStep, GEN_MSGS.length-1)]}</div>
+            <div style={{ ...S.muted, fontSize:13 }}>10 agents working in parallel</div>
+            {/* Agent chips */}
+            <div style={{ display:"flex",flexWrap:"wrap",gap:6,justifyContent:"center",marginTop:16 }}>
+              {["DB","UI","API","Auth","QA","SEO","Perf","Deploy"].map((n,i) => (
+                <span key={n} style={{
+                  padding:"4px 10px", borderRadius:8, fontSize:12, fontWeight:600,
+                  background: i <= genStep ? "rgba(124,58,237,.2)" : "rgba(255,255,255,.04)",
+                  border: `1px solid ${i <= genStep ? "rgba(124,58,237,.4)" : "rgba(255,255,255,.08)"}`,
+                  color: i <= genStep ? "#C4B5FD" : "#4A4C5E",
+                  transition:"all .3s",
+                }}>{n}</span>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Navbar ── */}
+      <nav style={{ position:"fixed",top:0,left:0,right:0,zIndex:100,height:64,background:"rgba(11,12,16,.85)",backdropFilter:"blur(24px)",borderBottom:"1px solid #1E2028" }}>
+        <div style={{ ...S.maxW,height:"100%",display:"flex",alignItems:"center",justifyContent:"space-between" }}>
+          <a href="#" style={{ display:"flex",alignItems:"center",gap:10,textDecoration:"none",color:"inherit" }}>
+            <Logo /><span style={{ fontWeight:800,fontSize:17,letterSpacing:"-0.01em" }}>Apk-Ai</span>
+          </a>
+          <div style={{ display:"flex",alignItems:"center",gap:8 }}>
+            <BtnGhost onClick={() => {}}>Log in</BtnGhost>
+            <BtnPrimary onClick={() => document.getElementById("hero-prompt")?.focus()}>
+              Start building <ArrowRight size={14} />
+            </BtnPrimary>
+            <button onClick={() => setMobileOpen(true)} style={{ background:"rgba(255,255,255,.05)",border:"1px solid rgba(255,255,255,.08)",borderRadius:8,padding:"8px",cursor:"pointer",color:"#E8E9F0",display:"flex" }}>
+              <Menu size={18} />
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      {/* ── Mobile menu ── */}
+      {mobileOpen && (
+        <div style={{ position:"fixed",inset:0,zIndex:150,background:"rgba(11,12,16,.97)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:28 }}>
+          <button onClick={() => setMobileOpen(false)} style={{ position:"absolute",top:20,right:20,background:"none",border:"none",color:"#E8E9F0",cursor:"pointer" }}>
+            <X size={24} />
+          </button>
+          {["Features","Agents","Demo","Pricing"].map(l => (
+            <a key={l} href={`#${l.toLowerCase()}`} onClick={() => setMobileOpen(false)}
+              style={{ fontSize:28,fontWeight:800,color:"#E8E9F0",textDecoration:"none",letterSpacing:"-0.02em" }}>{l}</a>
+          ))}
+          <BtnPrimary onClick={() => { setMobileOpen(false); }}>Start building <ArrowRight size={14} /></BtnPrimary>
+        </div>
+      )}
+
+      {/* ── HERO ── */}
+      <section style={{ ...S.section, paddingTop:120, position:"relative", overflow:"hidden" }}>
+        {/* mesh bg */}
+        <div style={{ position:"absolute",inset:0,pointerEvents:"none",
+          background:"radial-gradient(ellipse 60% 50% at 10% 30%,rgba(124,58,237,.18) 0%,transparent 60%),radial-gradient(ellipse 50% 40% at 90% 20%,rgba(6,182,212,.14) 0%,transparent 60%),radial-gradient(ellipse 40% 40% at 50% 90%,rgba(59,130,246,.1) 0%,transparent 60%)"
+        }} />
+        <div style={S.maxW}>
+          <div style={{ maxWidth:680 }}>
+            {/* Badge */}
+            <div style={{ display:"inline-flex",alignItems:"center",gap:8,padding:"6px 14px",background:"rgba(124,58,237,.12)",border:"1px solid rgba(124,58,237,.3)",borderRadius:999,fontSize:12,fontWeight:600,color:"#C4B5FD",marginBottom:24 }}>
+              <Sparkles size={13} />New — v4 with self-healing agents
+            </div>
+
+            <h1 style={{ fontWeight:900,fontSize:"clamp(40px,7vw,72px)",lineHeight:1.05,letterSpacing:"-0.03em",marginBottom:20 }}>
+              Describe it once.<br />
+              <Grad>Ship forever.</Grad>
+            </h1>
+            <p style={{ fontSize:18,color:"#8A8CA0",lineHeight:1.7,maxWidth:560,marginBottom:32 }}>
+              Ten specialized AI agents design, code, test and deploy your app in under 90 seconds. No scaffolding, no boilerplate.
+            </p>
+
+            {/* Prompt box */}
+            <Glass style={{ borderRadius:18,padding:4,marginBottom:16,boxShadow:"0 0 60px -10px rgba(124,58,237,.35)" }}>
+              <textarea id="hero-prompt" rows={4} value={promptVal} onChange={e => setPromptVal(e.target.value)}
+                placeholder="Build me a SaaS for gym owners — member dashboard, Stripe billing, QR check-in…"
+                style={{ width:"100%",background:"transparent",border:"none",outline:"none",resize:"none",padding:"16px 16px 8px",fontSize:15,lineHeight:1.6,color:"#E8E9F0",fontFamily:"inherit",boxSizing:"border-box" }}
+              />
+              <div style={{ display:"flex",alignItems:"center",justifyContent:"space-between",padding:"8px 14px 12px",gap:8,flexWrap:"wrap" }}>
+                <div style={{ display:"flex",gap:6 }}>
+                  {[<Paperclip size={15}/>, <Mic size={15}/>].map((ic,i) => (
+                    <button key={i} style={{ background:"none",border:"none",color:"#4A4C5E",cursor:"pointer",padding:8,borderRadius:8,display:"flex" }}
+                      onMouseEnter={e=>e.currentTarget.style.color="#E8E9F0"} onMouseLeave={e=>e.currentTarget.style.color="#4A4C5E"}>{ic}</button>
+                  ))}
+                  <button onClick={enhance} style={{ display:"flex",alignItems:"center",gap:6,padding:"6px 12px",background:"rgba(124,58,237,.12)",border:"1px solid rgba(124,58,237,.25)",borderRadius:8,fontSize:12,fontWeight:600,color:"#C4B5FD",cursor:"pointer" }}>
+                    <Wand2 size={13}/>Enhance
+                  </button>
+                </div>
+                <BtnPrimary onClick={startGen} style={{ padding:"10px 20px",fontSize:13 }}>
+                  Generate app <ArrowRight size={13} />
+                </BtnPrimary>
+              </div>
+            </Glass>
+
+            {/* Chips */}
+            <div style={{ display:"flex",flexWrap:"wrap",gap:8,marginBottom:24 }}>
+              {["E-commerce store","AI chatbot","SaaS dashboard","Portfolio"].map(c => (
+                <button key={c} onClick={() => setPromptVal(c + " — include auth, Stripe billing, dark mode, and responsive design.")}
+                  style={{ padding:"7px 14px",background:"rgba(255,255,255,.04)",border:"1px solid rgba(255,255,255,.08)",borderRadius:999,fontSize:12,fontWeight:500,color:"#8A8CA0",cursor:"pointer",transition:"all .2s" }}
+                  onMouseEnter={e=>{e.currentTarget.style.background="rgba(255,255,255,.08)";e.currentTarget.style.color="#E8E9F0";}}
+                  onMouseLeave={e=>{e.currentTarget.style.background="rgba(255,255,255,.04)";e.currentTarget.style.color="#8A8CA0";}}
+                >{c}</button>
+              ))}
+            </div>
+
+            {/* Trust */}
+            <div style={{ display:"flex",flexWrap:"wrap",gap:20,fontSize:12,color:"#4A4C5E" }}>
+              {[["#10B981",<ShieldCheck size={13}/>,"No credit card"],["#F59E0B",<Zap size={13}/>,"Deploy in 90s"],["#3B82F6",<Lock size={13}/>,"SOC2 compliant"]].map(([col,ic,txt])=>(
+                <span key={txt} style={{ display:"flex",alignItems:"center",gap:6 }}>
+                  <span style={{ color:col }}>{ic}</span>{txt}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── TICKER ── */}
+      <div style={{ padding:"32px 0",borderTop:"1px solid #1E2028",borderBottom:"1px solid #1E2028",overflow:"hidden" }}>
+        <p style={{ textAlign:"center",fontSize:11,color:"#3D3F50",letterSpacing:"0.1em",textTransform:"uppercase",marginBottom:16 }}>Trusted by 50,000+ builders at</p>
+        <div style={{ display:"flex",overflow:"hidden" }}>
+          {[0,1].map(k => (
+            <div key={k} style={{ display:"flex",gap:64,flexShrink:0,animation:"marquee 28s linear infinite",whiteSpace:"nowrap" }}>
+              {LOGO_TICKER.map(n=><span key={n} style={{ fontSize:18,fontWeight:800,color:"#2A2C3A" }}>{n}</span>)}
+            </div>
+          ))}
+        </div>
+        <style>{`@keyframes marquee{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}`}</style>
+      </div>
+
+      {/* ── FEATURES ── */}
+      <section id="features" style={S.section}>
+        <div style={S.maxW}>
+          <div style={{ maxWidth:580,marginBottom:48 }}>
+            <p style={{ ...S.label,color:"#9B59F9" }}>Platform</p>
+            <h2 style={S.h2}>Production features,<br /><Grad>built-in from day one</Grad></h2>
+            <p style={{ color:"#8A8CA0",fontSize:15,lineHeight:1.7 }}>Not prototypes. Every app ships with real infrastructure — auth, payments, edge deploy, and test coverage.</p>
+          </div>
+          <div style={{ display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:16 }}>
+            {FEATURES.map(f => (
+              <Glass key={f.title} style={{ borderRadius:16,padding:24,gridColumn:f.wide?"span 2":undefined,cursor:"default",transition:"background .2s" }}
+                className="feat-card"
+              >
+                <div style={{ width:40,height:40,borderRadius:10,background:f.bg,display:"flex",alignItems:"center",justifyContent:"center",marginBottom:14 }}>
+                  <f.Icon size={18} color={f.color} />
+                </div>
+                <div style={{ fontWeight:700,fontSize:16,marginBottom:6 }}>{f.title}</div>
+                <div style={{ color:"#71738A",fontSize:13,lineHeight:1.65 }}>{f.desc}</div>
+                {f.wide && (
+                  <div style={{ display:"flex",gap:12,marginTop:16 }}>
+                    <div style={{ flex:1,height:64,borderRadius:10,background:"rgba(124,58,237,.1)",border:"1px solid rgba(124,58,237,.2)",display:"flex",alignItems:"center",justifyContent:"center" }}>
+                      <Image size={22} color="rgba(124,58,237,.6)" />
+                    </div>
+                    <ArrowRight size={16} color="#3D3F50" style={{ alignSelf:"center",flexShrink:0 }} />
+                    <div style={{ flex:1,height:64,borderRadius:10,background:"rgba(6,182,212,.1)",border:"1px solid rgba(6,182,212,.2)",display:"flex",alignItems:"center",justifyContent:"center" }}>
+                      <Code2 size={22} color="rgba(6,182,212,.6)" />
+                    </div>
+                  </div>
+                )}
+              </Glass>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── AGENTS ── */}
+      <section id="agents" style={{ ...S.section, background:"#0F1015" }}>
+        <div style={S.maxW}>
+          <div style={{ textAlign:"center",maxWidth:560,margin:"0 auto 48px" }}>
+            <p style={{ ...S.label,color:"#06B6D4" }}>The team</p>
+            <h2 style={S.h2}>10 AI agents.<br /><Grad>One shared vision.</Grad></h2>
+            <p style={{ color:"#8A8CA0",fontSize:15,lineHeight:1.7 }}>Each agent is a specialist. Together they handle schema design to edge deployment.</p>
+          </div>
+          <div style={{ display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))",gap:12 }}>
+            {AGENTS.map(a => (
+              <Glass key={a.label} style={{ borderRadius:14,padding:18,cursor:"default",transition:"all .2s" }}
+                onMouseEnter={e => { e.currentTarget.style.background="rgba(124,58,237,.08)"; e.currentTarget.style.borderColor="rgba(124,58,237,.25)"; }}
+                onMouseLeave={e => { e.currentTarget.style.background="rgba(255,255,255,.04)"; e.currentTarget.style.borderColor="rgba(255,255,255,.08)"; }}
+              >
+                <div style={{ width:36,height:36,borderRadius:8,background:a.bg,display:"flex",alignItems:"center",justifyContent:"center",marginBottom:10 }}>
+                  <a.Icon size={16} color={a.color} />
+                </div>
+                <div style={{ fontWeight:700,fontSize:13,marginBottom:3 }}>{a.label}</div>
+                <div style={{ color:"#4A4C5E",fontSize:12 }}>{a.desc}</div>
+              </Glass>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── LIVE DEMO ── */}
+      <section id="demo" style={S.section}>
+        <div style={{ ...S.maxW,maxWidth:900 }}>
+          <div style={{ textAlign:"center",marginBottom:40 }}>
+            <p style={{ ...S.label,color:"#9B59F9" }}>Interactive demo</p>
+            <h2 style={S.h2}><Grad>Ask anything.</Grad> See it built.</h2>
+            <p style={{ color:"#8A8CA0",fontSize:15 }}>Powered by real AI — describe your app and watch the agents plan it out.</p>
+          </div>
+
+          <Glass style={{ borderRadius:20,overflow:"hidden",boxShadow:"0 0 60px -10px rgba(124,58,237,.3)" }}>
+            {/* Tabs */}
+            <div style={{ display:"flex",borderBottom:"1px solid #1E2028",padding:"0 4px" }}>
+              {["prompt","output","code"].map(t => (
+                <button key={t} onClick={() => setDemoTab(t)} style={{
+                  padding:"14px 18px",fontSize:13,fontWeight:600,border:"none",cursor:"pointer",
+                  background: demoTab===t ? "rgba(255,255,255,.06)" : "transparent",
+                  color: demoTab===t ? "#E8E9F0" : "#71738A",
+                  borderBottom: demoTab===t ? "2px solid #7C3AED" : "2px solid transparent",
+                  transition:"all .2s",textTransform:"capitalize"
+                }}>{t === "code" ? "Generated Code" : t.charAt(0).toUpperCase()+t.slice(1)}</button>
+              ))}
+            </div>
+
+            {/* Prompt pane */}
+            {demoTab === "prompt" && (
+              <div style={{ padding:24 }}>
+                <textarea value={demoInput} onChange={e => setDemoInput(e.target.value)} rows={7}
+                  placeholder="Describe your app… e.g. Build a task management app with drag-and-drop boards, user auth, and Slack-style notifications."
+                  style={{ width:"100%",background:"transparent",border:"none",outline:"none",resize:"none",fontSize:14,lineHeight:1.7,color:"#C8C9D8",fontFamily:"monospace",boxSizing:"border-box" }}
+                />
+                <div style={{ display:"flex",alignItems:"center",justifyContent:"space-between",borderTop:"1px solid #1E2028",paddingTop:16,flexWrap:"wrap",gap:10 }}>
+                  <div style={{ display:"flex",gap:8,flexWrap:"wrap" }}>
+                    {Object.keys(QUICK_DEMO).map(k => (
+                      <button key={k} onClick={() => setDemoInput(QUICK_DEMO[k])} style={{ padding:"6px 12px",background:"rgba(255,255,255,.04)",border:"1px solid rgba(255,255,255,.08)",borderRadius:8,fontSize:12,color:"#8A8CA0",cursor:"pointer" }}
+                        onMouseEnter={e=>{e.currentTarget.style.color="#E8E9F0";}} onMouseLeave={e=>{e.currentTarget.style.color="#8A8CA0";}}>{k}</button>
+                    ))}
+                  </div>
+                  <BtnPrimary onClick={runAgents} style={{ fontSize:13,padding:"10px 20px" }}>
+                    {aiLoading ? "Running…" : <><Play size={13}/>Run agents</>}
+                  </BtnPrimary>
+                </div>
+              </div>
+            )}
+
+            {/* Output pane */}
+            {demoTab === "output" && (
+              <div ref={outputRef} style={{ padding:24,minHeight:280,maxHeight:400,overflowY:"auto" }}>
+                {aiLoading && !outputText && (
+                  <div style={{ display:"flex",gap:8,alignItems:"center",color:"#4A4C5E",fontSize:13 }}>
+                    <div style={{ width:8,height:8,borderRadius:"50%",background:"#7C3AED",animation:"pulseDot 1s ease-in-out infinite" }} />
+                    Agents processing…
+                  </div>
+                )}
+                <pre style={{ fontFamily:"monospace",fontSize:13,lineHeight:1.8,color:"#C8C9D8",whiteSpace:"pre-wrap",margin:0 }}>{outputText}{aiLoading && outputText ? "▊" : ""}</pre>
+                {!outputText && !aiLoading && <p style={{ color:"#3D3F50",fontSize:13 }}>Run the agents from the Prompt tab to see the output.</p>}
+              </div>
+            )}
+
+            {/* Code pane */}
+            {demoTab === "code" && (
+              <div style={{ background:"#0E0F14",borderTop:"1px solid #1E2028" }}>
+                <div style={{ display:"flex",gap:6,padding:"12px 16px",background:"#161720",borderBottom:"1px solid #1E2028",alignItems:"center" }}>
+                  {["#EF4444","#F59E0B","#10B981"].map(c=><div key={c} style={{ width:11,height:11,borderRadius:"50%",background:c }}/>)}
+                  <span style={{ marginLeft:8,fontSize:11,color:"#4A4C5E",fontFamily:"monospace" }}>generated-app/src/app-router.ts</span>
+                </div>
+                <pre ref={outputRef} style={{ padding:24,fontFamily:"monospace",fontSize:13,lineHeight:1.8,color:"#8A8CA0",whiteSpace:"pre-wrap",margin:0,maxHeight:340,overflowY:"auto" }}>
+                  {codeText || <span style={{ color:"#3D3F50" }}>Run the demo first to generate code.</span>}
+                </pre>
+              </div>
+            )}
+          </Glass>
+        </div>
+      </section>
+
+      {/* ── HOW IT WORKS ── */}
+      <section style={{ ...S.section,background:"#0F1015" }}>
+        <div style={S.maxW}>
+          <div style={{ textAlign:"center",marginBottom:48 }}>
+            <p style={{ ...S.label,color:"#3B82F6" }}>Process</p>
+            <h2 style={S.h2}><Grad>From prompt to deploy</Grad><br />in four steps</h2>
+          </div>
+          <div style={{ display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(220px,1fr))",gap:16 }}>
+            {STEPS.map(s => (
+              <Glass key={s.n} style={{ borderRadius:16,padding:24,textAlign:"center" }}>
+                <div style={{ width:44,height:44,borderRadius:12,background:s.bg,display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 14px",fontWeight:800,fontSize:15,color:s.color }}>{s.n}</div>
+                <div style={{ fontWeight:700,fontSize:16,marginBottom:6 }}>{s.title}</div>
+                <div style={{ color:"#71738A",fontSize:13,lineHeight:1.65 }}>{s.desc}</div>
+              </Glass>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── TESTIMONIALS ── */}
+      <section style={S.section}>
+        <div style={S.maxW}>
+          <div style={{ textAlign:"center",marginBottom:48 }}>
+            <h2 style={S.h2}><Grad>Built by builders.</Grad><br />Loved by builders.</h2>
+          </div>
+          <div style={{ display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:16 }}>
+            {TESTIMONIALS.map(t => (
+              <Glass key={t.name} style={{ borderRadius:16,padding:24 }}>
+                <div style={{ display:"flex",gap:2,marginBottom:12 }}>{"★★★★★".split("").map((s,i)=><span key={i} style={{ color:"#F59E0B",fontSize:14 }}>{s}</span>)}</div>
+                <p style={{ color:"#C8C9D8",fontSize:14,lineHeight:1.75,marginBottom:18 }}>"{t.quote}"</p>
+                <div style={{ display:"flex",alignItems:"center",gap:12 }}>
+                  <div style={{ width:36,height:36,borderRadius:"50%",background:t.color,display:"flex",alignItems:"center",justifyContent:"center",fontWeight:700,fontSize:14 }}>{t.initial}</div>
+                  <div>
+                    <div style={{ fontSize:13,fontWeight:600 }}>{t.name}</div>
+                    <div style={{ fontSize:12,color:"#4A4C5E" }}>{t.role}</div>
+                  </div>
+                </div>
+              </Glass>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── PRICING ── */}
+      <section id="pricing" style={{ ...S.section,background:"#0F1015" }}>
+        <div style={S.maxW}>
+          <div style={{ textAlign:"center",marginBottom:48 }}>
+            <p style={{ ...S.label,color:"#9B59F9" }}>Pricing</p>
+            <h2 style={S.h2}>Start free.<br /><Grad>Scale when you're ready.</Grad></h2>
+            {/* Toggle */}
+            <div style={{ display:"inline-flex",background:"rgba(255,255,255,.04)",border:"1px solid rgba(255,255,255,.08)",borderRadius:12,padding:4,marginTop:20,gap:4 }}>
+              {[["Monthly",false],["Yearly –20%",true]].map(([lbl,y]) => (
+                <button key={lbl} onClick={() => setYearly(y)} style={{
+                  padding:"8px 18px",borderRadius:8,border:"none",cursor:"pointer",fontSize:13,fontWeight:600,
+                  background: yearly===y ? "#7C3AED" : "transparent",
+                  color: yearly===y ? "#fff" : "#71738A",
+                  transition:"all .2s"
+                }}>{lbl}</button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(260px,1fr))",gap:20,alignItems:"start" }}>
+            {[
+              { tier:"Free",    price:["$0","$0"],    sub:"/month · forever",   cta:"Get started",    ghost:true,  features:["5 apps per month","Community support","Public projects","Edge deploy"] },
+              { tier:"Pro",     price:["$29","$23"],  sub:"/month",             cta:"Start free trial",popular:true,features:["Unlimited apps","Custom domains","Apk-Ai OS SDK","Priority queue","Team invite (3 seats)"] },
+              { tier:"Teams",   price:["$99","$79"],  sub:"/month · 10 seats",  cta:"Contact sales",  ghost:true,  features:["Everything in Pro","SSO & SAML","SOC2 audit reports","24/7 dedicated support"] },
+            ].map(p => (
+              <div key={p.tier} style={{
+                borderRadius:20, padding:28, position:"relative",
+                background: p.popular ? "linear-gradient(145deg,rgba(124,58,237,.14),rgba(6,182,212,.06))" : "rgba(255,255,255,.04)",
+                border: p.popular ? "1px solid rgba(124,58,237,.4)" : "1px solid rgba(255,255,255,.08)",
+                boxShadow: p.popular ? "0 0 40px -10px rgba(124,58,237,.3)" : "none",
+                transform: p.popular ? "scale(1.02)" : "none",
+              }}>
+                {p.popular && <div style={{ position:"absolute",top:-12,left:"50%",transform:"translateX(-50%)",padding:"4px 14px",background:"linear-gradient(135deg,#7C3AED,#06B6D4)",borderRadius:999,fontSize:11,fontWeight:700,whiteSpace:"nowrap" }}>Most popular</div>}
+                <p style={{ fontSize:11,fontWeight:600,letterSpacing:"0.1em",textTransform:"uppercase",color:p.popular?"#C4B5FD":"#4A4C5E",marginBottom:14 }}>{p.tier}</p>
+                <div style={{ fontWeight:900,fontSize:52,letterSpacing:"-0.03em",lineHeight:1,marginBottom:4 }}>{p.price[yearly?1:0]}</div>
+                <p style={{ fontSize:13,color:"#4A4C5E",marginBottom:24 }}>{p.sub}</p>
+                <ul style={{ listStyle:"none",padding:0,margin:"0 0 24px",display:"flex",flexDirection:"column",gap:10 }}>
+                  {p.features.map(f=>(
+                    <li key={f} style={{ display:"flex",alignItems:"center",gap:8,fontSize:13,color:p.popular?"#C8C9D8":"#8A8CA0" }}>
+                      <Check size={14} color="#10B981" style={{ flexShrink:0 }} />{f}
+                    </li>
+                  ))}
+                </ul>
+                {p.ghost ? <BtnGhost full onClick={()=>{}}>{ p.cta }</BtnGhost> : <BtnPrimary full onClick={()=>{}}>{ p.cta }</BtnPrimary>}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── FINAL CTA ── */}
+      <section style={{ ...S.section,position:"relative",overflow:"hidden" }}>
+        <div style={{ position:"absolute",inset:0,background:"linear-gradient(135deg,rgba(124,58,237,.9),rgba(6,182,212,.75),rgba(59,130,246,.85))" }} />
+        <div style={{ position:"absolute",inset:0,background:"radial-gradient(ellipse 60% 60% at 20% 30%,rgba(124,58,237,.3) 0%,transparent 60%)" }} />
+        <div style={{ ...S.maxW,position:"relative",zIndex:1,textAlign:"center",maxWidth:700 }}>
+          <h2 style={{ ...S.h2,color:"#fff",marginBottom:16 }}>Stop prompting.<br />Start shipping.</h2>
+          <p style={{ color:"rgba(255,255,255,.8)",fontSize:16,marginBottom:36 }}>Join 50,000+ builders turning ideas into production apps today.</p>
+          {claimed ? (
+            <div style={{ display:"inline-flex",alignItems:"center",gap:10,padding:"16px 28px",background:"rgba(255,255,255,.15)",borderRadius:14,fontSize:15,fontWeight:600,color:"#fff" }}>
+              <Check size={18} />Account reserved! Check your email.
+            </div>
+          ) : (
+            <div style={{ display:"flex",flexWrap:"wrap",gap:10,maxWidth:440,margin:"0 auto",justifyContent:"center" }}>
+              <input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@company.com"
+                style={{ flex:1,minWidth:200,padding:"14px 18px",borderRadius:12,background:"rgba(255,255,255,.15)",border:"1px solid rgba(255,255,255,.25)",color:"#fff",fontSize:14,outline:"none",fontFamily:"inherit" }}
+                onKeyDown={e=>e.key==="Enter"&&email.includes("@")&&setClaimed(true)}
+              />
+              <button onClick={()=>email.includes("@")&&setClaimed(true)} style={{ padding:"14px 24px",background:"#fff",border:"none",borderRadius:12,fontWeight:700,fontSize:14,color:"#0B0C10",cursor:"pointer",whiteSpace:"nowrap",transition:"background .2s" }}
+                onMouseEnter={e=>e.currentTarget.style.background="#E8E9F0"} onMouseLeave={e=>e.currentTarget.style.background="#fff"}>
+                Claim free account
+              </button>
+            </div>
+          )}
+          <p style={{ color:"rgba(255,255,255,.4)",fontSize:12,marginTop:14 }}>No credit card. Cancel anytime.</p>
+        </div>
+      </section>
+
+      {/* ── FOOTER ── */}
+      <footer style={{ padding:"56px 0 32px",borderTop:"1px solid #1E2028" }}>
+        <div style={S.maxW}>
+          <div style={{ display:"grid",gridTemplateColumns:"2fr 1fr 1fr 1fr",gap:32,marginBottom:48,flexWrap:"wrap" }}>
+            <div>
+              <div style={{ display:"flex",alignItems:"center",gap:10,marginBottom:12 }}>
+                <Logo size={24} /><span style={{ fontWeight:800,fontSize:16 }}>Apk-Ai</span>
+              </div>
+              <p style={{ fontSize:13,color:"#4A4C5E",lineHeight:1.7,maxWidth:240 }}>The AI OS for shipping software. From prompt to production in 90 seconds.</p>
+              <div style={{ display:"flex",gap:14,marginTop:16 }}>
+                {[Twitter,Github,Youtube].map((Ic,i)=>(
+                  <a key={i} href="#" style={{ color:"#3D3F50",transition:"color .2s" }} onMouseEnter={e=>e.currentTarget.style.color="#E8E9F0"} onMouseLeave={e=>e.currentTarget.style.color="#3D3F50"}>
+                    <Ic size={16} />
+                  </a>
+                ))}
+              </div>
+            </div>
+            {[["Product",["Features","Agents","Pricing","Templates"]],["Resources",["Docs","Blog","Community","Changelog"]],["Company",["About","Careers","Contact","Legal"]]].map(([h,ls])=>(
+              <div key={h}>
+                <p style={{ fontSize:13,fontWeight:600,marginBottom:16 }}>{h}</p>
+                <div style={{ display:"flex",flexDirection:"column",gap:10 }}>
+                  {ls.map(l=><a key={l} href="#" style={{ fontSize:13,color:"#4A4C5E",textDecoration:"none",transition:"color .2s" }} onMouseEnter={e=>e.currentTarget.style.color="#E8E9F0"} onMouseLeave={e=>e.currentTarget.style.color="#4A4C5E"}>{l}</a>)}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div style={{ display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:12,paddingTop:24,borderTop:"1px solid #1E2028" }}>
+            <p style={{ fontSize:12,color:"#3D3F50" }}>© 2026 Apk-Ai. Built on Apk-Ai Pro v4.</p>
+            <div style={{ display:"flex",alignItems:"center",gap:6,fontSize:12,color:"#3D3F50" }}>
+              <div style={{ width:6,height:6,borderRadius:"50%",background:"#10B981" }} />All systems operational
+            </div>
+          </div>
+        </div>
+      </footer>
+
+      <style>{`
+        @keyframes pulseDot { 0%,100%{opacity:1} 50%{opacity:.3} }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        textarea::placeholder { color: #3D3F50; }
+        input::placeholder { color: rgba(255,255,255,.4); }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #1E2028; border-radius: 3px; }
+      `}</style>
+    </div>
+  );
+}
